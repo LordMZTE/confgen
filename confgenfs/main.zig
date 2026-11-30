@@ -80,6 +80,8 @@ pub fn run(init: std.process.Init) !void {
     var data_cache: DataCache = .empty;
     defer data_cache.deinit(init.gpa);
 
+    var fs_rwl: std.Io.RwLock = .init;
+
     var init_data: FileSystem.InitData = .{
         .alloc = init.gpa,
         .io = init.io,
@@ -89,6 +91,7 @@ pub fn run(init: std.process.Init) !void {
         .mountpoint = arg.positionals[1],
         .fuse = undefined,
         .data_cache = &data_cache,
+        .fs_rwl = &fs_rwl,
         .l_mtx = &l_mtx,
         .l = l,
         .err = null,
@@ -204,6 +207,9 @@ pub fn run(init: std.process.Init) !void {
 
             // need to tick the data cache
             if (pollfds[2].revents != 0) {
+                try fs_rwl.lock(init.io);
+                defer fs_rwl.unlock(init.io);
+
                 var nexpirations: u64 = undefined;
                 std.debug.assert(try std.posix.read(datacache_tfd.handle, std.mem.asBytes(&nexpirations)) == 8);
 

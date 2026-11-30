@@ -27,6 +27,7 @@ pub const InitData = struct {
     mountpoint: [:0]const u8,
     data_cache: *DataCache,
     fuse: *c.fuse,
+    fs_rwl: *std.Io.RwLock,
     l_mtx: *std.Io.Mutex,
     l: *libcg.c.lua_State,
     err: ?anyerror,
@@ -441,7 +442,7 @@ l: *libcg.c.lua_State,
 l_mtx: *std.Io.Mutex,
 
 /// A mutex for the state of the filesystem except Lua.
-fs_rwl: std.Io.RwLock,
+fs_rwl: *std.Io.RwLock,
 
 /// A set containing all directories.
 directory_cache: Cache(void),
@@ -526,7 +527,7 @@ fn init(init_data: InitData) !FileSystem {
         .cg_state = cg_state,
         .l = l,
         .l_mtx = init_data.l_mtx,
-        .fs_rwl = .init,
+        .fs_rwl = init_data.fs_rwl,
         .directory_cache = .empty,
         .meta_cache = .empty,
         .data_cache = init_data.data_cache,
